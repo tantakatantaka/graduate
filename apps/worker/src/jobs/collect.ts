@@ -1,6 +1,7 @@
 import "../lib/load-env.js";
 import Parser from "rss-parser";
 import { prisma } from "@semiconductor/db";
+import { waitForDatabase } from "../lib/db-startup.js";
 import { RSS_SOURCES } from "../lib/rss-sources.js";
 import { matchCompanies, COMPANIES } from "../lib/companies.js";
 import { summarizeArticle } from "../lib/openai.js";
@@ -185,6 +186,11 @@ async function collectFromSource(source: (typeof RSS_SOURCES)[number]) {
 }
 
 async function main() {
+  // 書き込み・外部API呼び出しの前に、DBの起動を待つ。
+  await waitForDatabase(
+    () => prisma.$queryRaw`SELECT 1`,
+    () => prisma.$disconnect()
+  );
   console.log("🚀 RSS収集ジョブ開始:", new Date().toLocaleString("ja-JP"));
   console.log(`🤖 AI要約: ${isAiEnabled() ? "ON" : "OFF（RSS本文抜粋のみ）"}`);
   await ensureCompaniesExist();
