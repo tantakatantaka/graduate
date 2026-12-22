@@ -1,9 +1,15 @@
 import "../lib/load-env.js";
 import { prisma } from "@semiconductor/db";
+import { waitForDatabase } from "../lib/db-startup.js";
 import { generateWeeklySummary } from "../lib/openai.js";
 import { isAiEnabled } from "../lib/ai-config.js";
 
 async function main() {
+  // 書き込み・外部API呼び出しの前に、DBの起動を待つ。
+  await waitForDatabase(
+    () => prisma.$queryRaw`SELECT 1`,
+    () => prisma.$disconnect()
+  );
   console.log("🚀 週次サマリー生成開始");
   console.log(`🤖 AI要約: ${isAiEnabled() ? "ON" : "OFF"}`);
 
